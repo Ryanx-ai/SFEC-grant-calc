@@ -25,7 +25,8 @@ function render() {
   $('course-price-source').textContent = `${course.name}: ${money(course.fee)} before GST`;
   $('course-prices-reviewed').textContent = `Course prices checked ${COURSE_PRICES_REVIEWED}.`;
   const subsidy = Number(document.querySelector('[name="subsidy"]:checked').value);
-  const sfec = Number(document.querySelector('[name="sfec"]:checked').value);
+  const sfec = $('sfec-enabled').checked ? 100 : 0;
+  $('sfec-state').textContent = sfec ? 'On' : 'Off';
   result = calculate({ subsidy, sfec, balance:normalizeBalance(Number($('sfec-balance').value) * 100), [course.id]: { local: $('local-pax').value, foreign: $('foreign-pax').value, localOlder:$('local-older').value, eligibleOlder:$('local-older').value } });
   const r = result;
   const row = r.rows.find(c => c.id === course.id);
@@ -47,27 +48,27 @@ function render() {
   $('age-row').hidden = !ageAvailable || $('age-toggle').getAttribute('aria-expanded') !== 'true';
   $('age-row').classList.toggle('age-available',ageAvailable);
   $('age-toggle-label').textContent = ageBenefit ? `Ages · ${row.localAges.eligible} citizens 40+` : 'Set ages';
-  const values = { 'target-pax':row.target, 'target-description':r.balance ? ` to use ${money(r.balance)}${ageBenefit ? ' at this age mix' : ' balance'}${sfec === 90 && r.foreignPax ? ` with ${r.foreignPax} foreign pax` : ''}` : ' · No SFEC credit available', 'balance-cap':`Up to ${money(r.balance)} available`, 'local-gross':money(r.localGross), 'foreign-gross':money(r.foreignGross),
+  const values = { 'target-pax':sfec ? `${row.target} SG/PR pax` : 'SFEC offset off', 'target-description':!sfec ? 'Compare costs without SFEC credit' : r.balance ? ` to use ${money(r.balance)}${ageBenefit ? ' at this age mix' : ' balance'}${sfec === 90 && r.foreignPax ? ` with ${r.foreignPax} foreign pax` : ''}` : ' · No SFEC credit available', 'balance-cap':`Up to ${money(r.balance)} available`, 'local-gross':money(r.localGross), 'foreign-gross':money(r.foreignGross),
     'local-net':money(r.localNet), 'foreign-net':money(r.foreignGross), 'subsidy-label':ageBenefit ? `${subsidy}% + 20 pts for ${row.localAges.eligible} eligible SCs` : `${subsidy}% subsidy`,
     'net-per-pax':ageBenefit ? `Base ${money(row.netPerPax)} · Eligible 40+ ${money(row.enhancedNetPerPax)} / pax` : `${money(row.netPerPax)} / pax`, 'sfec-offset':r.localOffset ? `−${money(r.localOffset)}` : money(0),
     'foreign-sfec-offset':sfec === 90 ? (r.foreignOffset ? `−${money(r.foreignOffset)}` : money(0)) : 'Not eligible',
     'local-after':money(r.shortfall), 'foreign-after':money(r.foreignShortfall), 'local-gst':money(r.localGst),
     'foreign-gst':money(r.foreignGst), 'local-payable':money(r.localPayable), 'foreign-payable':money(r.foreignPayable),
     'credit-used':money(r.offset), 'credit-remaining':`${money(r.remaining)} remaining`, 'total-payable':money(r.totalUpfront),
-    'sfec-label':`SFEC ${sfec === 90 ? 'claim' : 'offset'} (${sfec}%)`,
+    'sfec-label':sfec ? `SFEC offset (${sfec}%)` : 'SFEC offset (off)',
     'after-label':sfec === 90 ? 'After SFEC claim' : 'After SFEC offset',
     'payable-label':sfec === 90 ? 'Net payable' : 'Upfront payable',
     'payable-note':sfec === 90 ? 'After reimbursement, incl. GST' : 'Including GST',
     'total-label':sfec === 90 ? 'Total upfront' : 'Total payable',
-    'scheme-note':sfec === 90 ? 'Old SFEC: reimbursed after payment; expires 30 Nov 2026. Uses your available balance; subject to eligibility.' : 'Enhanced SFEC from 1 Dec 2026. Uses your available balance; subject to course & employee eligibility.' };
+    'scheme-note':!sfec ? 'SFEC offset is off. Payable includes fees after SSG subsidy and GST; no SFEC credit is used.' : 'Enhanced SFEC from 1 Dec 2026. Uses your available balance; subject to course & employee eligibility.' };
   for (const [id,value] of Object.entries(values)) $(id).textContent = value;
-  $('foreign-sfec-offset').classList.toggle('not-eligible',sfec === 100);
+  $('foreign-sfec-offset').classList.toggle('not-eligible',sfec !== 90);
   $('foreign-claim-note').hidden = sfec !== 90;
   document.querySelectorAll('.per-pax').forEach(el => el.textContent = `${money(row.fee)} / pax`);
-  $('fill-target').innerHTML = r.balance ? `Use ${row.target} pax <span aria-hidden="true">↗</span>` : 'No credit';
-  $('fill-target').disabled = r.balance === 0;
-  $('fill-target').title = `${row.targetAges.younger} at baseline subsidy, ${row.targetAges.eligible} citizens aged 40+`;
-  $('fill-target').setAttribute('aria-label', `Set SG/PR participants to ${row.target} to use the ${money(r.balance)} balance`);
+  $('fill-target').innerHTML = !sfec ? 'Offset off' : r.balance ? `Use ${row.target} pax <span aria-hidden="true">↗</span>` : 'No credit';
+  $('fill-target').disabled = !sfec || r.balance === 0;
+  $('fill-target').title = !sfec ? 'Enable SFEC offset to calculate a pax target' : `${row.targetAges.younger} at baseline subsidy, ${row.targetAges.eligible} citizens aged 40+`;
+  $('fill-target').setAttribute('aria-label', !sfec ? 'Enable SFEC offset to calculate a pax target' : `Set SG/PR participants to ${row.target} to use the ${money(r.balance)} balance`);
   $('meter-fill').style.width = `${r.percentage}%`;
   document.querySelector('[role="progressbar"]').setAttribute('aria-valuenow',r.percentage);
   document.querySelector('[role="progressbar"]').setAttribute('aria-valuetext',`${money(r.offset)} of ${money(r.balance)} available credit used in this plan`);
@@ -94,8 +95,8 @@ function load() {
   $('sfec-balance').value = (normalizeBalance(params.has('balance') ? Number(params.get('balance')) * 100 : undefined) / 100).toFixed(2);
   const subsidy = ['0', '50', '70'].includes(params.get('subsidy')) ? params.get('subsidy') : '70';
   document.querySelector(`[name="subsidy"][value="${subsidy}"]`).checked = true;
-  const sfec = params.get('sfec') === '90' ? '90' : '100';
-  document.querySelector(`[name="sfec"][value="${sfec}"]`).checked = true;
+  // Legacy 90% links open in the new 100% tranche; only explicit zero disables SFEC.
+  $('sfec-enabled').checked = params.get('sfec') !== '0';
   $('local-pax').value = normalizePax(params.get('local') ?? params.get(`${course}-local`) ?? 21);
   $('foreign-pax').value = normalizePax(params.get('foreign') ?? params.get(`${course}-foreign`) ?? 4);
   $('local-older').value = normalizePax(params.get('citizens40') ?? params.get('eligibleOlder'));
@@ -139,7 +140,7 @@ for (const button of document.querySelectorAll('[data-step]')) button.addEventLi
   else { input.value = value; update(); }
 });
 $('fill-target').addEventListener('click',() => {
-  if (!result.balance) return;
+  if (!result.sfec || !result.balance) return;
   const row = result.rows.find(row => row.id === $('course').value);
   const target = row.target;
   $('local-older').value = row.targetAges.older;

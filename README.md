@@ -14,6 +14,10 @@ npm run build
 
 Vercel builds with `npm run build` and serves `dist/`. Connect this repository's `main` branch for production deployments.
 
+## New tranche interface
+
+The public calculator defaults to the 100% SFEC offset. Turn it off to compare costs without SFEC: no credit is consumed, full post-SSG fees plus GST are payable, and the pax target is disabled. Share URLs store `sfec=100` or `sfec=0`; legacy `sfec=90` links now open at 100%. The 90% engine and regression tests are retained for future comparisons, but that option is hidden from the interface.
+
 ## Calculation model
 
 - All 24 courses and full fees before GST are recorded in [COURSE_PRICES.md](COURSE_PRICES.md), with official source links and the review date.
@@ -31,7 +35,7 @@ Vercel builds with `npm run build` and serves `dist/`. Connect this repository's
 
 ## Policy basis
 
-Rules checked 24 November 2026. The SFEC toggle supports the old 90% reimbursement scheme (expires 30 November 2026) and the enhanced 100% upfront-offset scheme (from 1 December 2026). Old-scheme highlighted totals show net cost after reimbursement; the summary shows the full upfront payment. Shared URLs include the SFEC rate , available balance in dollars and age/eligibility counts; existing links default to 100% and S$10,000. The calculation engine accepts balance in integer cents. Eligibility for each company, employee, course and subsidy rate must be confirmed before enrolment.
+Rules checked 24 November 2026. The public SFEC toggle enables or disables the enhanced 100% upfront-offset scheme (from 1 December 2026). The engine retains the old 90% reimbursement scheme (expires 30 November 2026) for future use. Old-scheme highlighted totals show net cost after reimbursement; the summary shows the full upfront payment. Shared URLs include the SFEC rate , available balance in dollars and age/eligibility counts; existing links default to 100% and S$10,000. The calculation engine accepts balance in integer cents. Eligibility for each company, employee, course and subsidy rate must be confirmed before enrolment.
 
 - [TPGateway enhanced SFEC FAQ](https://www.tpgateway.gov.sg/faq/skillsfuture-enterprise-credit-enhanced): 100% net training fee offset, GST exclusion, SG/PR eligibility, upfront treatment, wallet cap.
 - [MOM announcement, 3 November 2026](https://www.mom.gov.sg/newsroom/parliament-questions-and-replies/2026/1103-written-answer-to-pq-on-redesigned-skillsfuture-enterprise-credit): fresh S$10,000 wallet and 1 December 2026 launch.

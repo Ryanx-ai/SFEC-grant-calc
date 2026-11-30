@@ -327,3 +327,24 @@ test('catalogue fees calculate correctly for every course and subsidy tier', () 
     assert.ok(course.category && course.source.startsWith('https://verticalinstitute.com/'));
   }
 });
+
+
+test('SFEC off preserves subsidies, ages and balance without targets or claims', () => {
+  for (const sfec of [0, '0']) for (const subsidy of [0, 50, 70]) {
+    const input = { sfec, subsidy, balance: 432150, training: { local: 21, foreign: 4, localOlder: 5, eligibleOlder: 5 } };
+    const off = calculate(input);
+    const on = calculate({ ...input, sfec: 100 });
+    assert.equal(off.sfec, 0);
+    assert.equal(off.offset, 0);
+    assert.equal(off.localOffset, 0);
+    assert.equal(off.foreignOffset, 0);
+    assert.equal(off.remaining, input.balance);
+    assert.equal(off.percentage, 0);
+    assert.equal(off.localNet, on.localNet);
+    assert.equal(off.totalPayable, off.localNet + off.foreignGross + off.localGst + off.foreignGst);
+    assert.equal(off.totalUpfront, off.totalPayable);
+    assert.equal(off.totalPayable - on.totalPayable, on.offset);
+    for (const row of off.rows) assert.equal(row.target, 0);
+    for (const suggestion of off.suggestions) assert.deepEqual(suggestion, { id: suggestion.id, additional: 0, excess: 0 });
+  }
+});
