@@ -27,15 +27,13 @@ function render() {
   const subsidy = Number(document.querySelector('[name="subsidy"]:checked').value);
   const sfec = $('sfec-enabled').checked ? 100 : 0;
   $('sfec-state').textContent = sfec ? 'On' : 'Off';
-  result = calculate({ subsidy, sfec, balance:normalizeBalance(Number($('sfec-balance').value) * 100), [course.id]: { local: $('local-pax').value, foreign: $('foreign-pax').value, localOlder:$('local-older').value, eligibleOlder:$('local-older').value } });
+  result = calculate({ subsidy, sfec, balance:normalizeBalance(Number($('sfec-balance').value) * 100), [course.id]: { local: $('local-pax').value, foreign: foreignHidden ? 0 : $('foreign-pax').value, localOlder:$('local-older').value, eligibleOlder:$('local-older').value } });
   const r = result;
   const row = r.rows.find(c => c.id === course.id);
   $('fees-table').classList.toggle('foreign-hidden',foreignHidden);
   document.querySelectorAll('#fees-table tr > :nth-child(3), #fees-table col:nth-child(3)').forEach(cell => { cell.hidden = foreignHidden; });
   $('foreign-toggle').textContent = `${foreignHidden ? 'Show' : 'Hide'} foreign/work pass`;
   $('foreign-toggle').setAttribute('aria-expanded',String(!foreignHidden));
-  $('hidden-foreign-note').hidden = !foreignHidden || r.foreignPax === 0;
-  $('hidden-foreign-note').textContent = `Totals still include ${r.foreignPax} hidden foreign/work pass participant${r.foreignPax === 1 ? '' : 's'}.`;
 
   $('local-younger').value = row.localAges.younger;
   $('local-older').value = row.localAges.older;

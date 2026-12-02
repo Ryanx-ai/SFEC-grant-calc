@@ -54,4 +54,4 @@ The age editor is collapsed by default behind “Set ages”. Its summary shows 
 
 - [TPGateway old SFEC FAQ](https://www.tpgateway.gov.sg/faq/skillsfuture-enterprise-credit-%28sfec%29): foreign employee claims, 90% reimbursement and drawdown order.
 
-The table header includes a Show/Hide foreign/work pass toggle. Hiding the column preserves pax and all calculations, with a note when hidden participants remain included in totals. Share links retain the visibility setting and print output respects it.
+The table header includes a Show/Hide foreign/work pass toggle. Hiding the column treats foreign pax as zero for all calculations, so the total reflects only SG/PR participants. Showing it restores the previously entered foreign pax and includes them again. Share links retain the visibility setting and print output respects it.
