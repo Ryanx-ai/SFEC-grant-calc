@@ -1,4 +1,7 @@
 import { calculate, COURSES, COURSE_PRICES_REVIEWED, normalizePax, normalizeBalance, MAX_PAX } from './calculator.js';
+import { readTag, shareOrigin, taggedHash } from './deck/entity.js';
+const branded = location.pathname === '/grantcalc';
+let company = '';
 const $ = id => document.getElementById(id);
 const money = cents => `S$${(cents / 100).toLocaleString('en-SG', { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 let result;
@@ -80,11 +83,30 @@ function render() {
 function saveUrl() {
   const url = new URL(location.href);
   url.search = new URLSearchParams({ course:$('course').value, subsidy:result.subsidy, sfec:result.sfec, balance:(result.balance / 100).toFixed(2), local:normalizePax($('local-pax').value), foreign:normalizePax($('foreign-pax').value), citizens40:$('local-older').value, ...(foreignHidden ? {foreignHidden:'1'} : {}) }).toString();
+  if (branded) {
+    // Accept the original calculator query on entry. Regenerate the new link
+    // from controls only, keeping the entire estimate in the fragment.
+    url.searchParams.set('balance', result.balance / 100);
+    url.hash = taggedHash(company, url.searchParams.toString());
+    url.search = '';
+  } else if (new URLSearchParams(url.hash.slice(1)).has('entity')) {
+    url.hash = '';
+  }
   history.replaceState(null,'',url);
 }
 function update() { render(); saveUrl(); }
 function load() {
   const params = new URLSearchParams(location.search);
+  const tag = branded ? readTag(location.hash) : null;
+  if (tag) {
+    company = tag.name;
+    for (const [key, value] of tag.params) params.set(key, value);
+    const caption = $('plan-company');
+    caption.textContent = company ? 'Prepared for ' + company : '';
+    caption.hidden = !company;
+    $('share').title = company ? 'Copy plan link including the displayed company' : 'Copy plan link';
+    $('share').setAttribute('aria-label', $('share').title);
+  }
   foreignHidden = params.get('foreignHidden') === '1';
   const requestedCourse = params.get('course');
   const course = COURSES.some(course => course.id === requestedCourse) ? requestedCourse
@@ -99,6 +121,11 @@ function load() {
   $('foreign-pax').value = normalizePax(params.get('foreign') ?? params.get(`${course}-foreign`) ?? 4);
   $('local-older').value = normalizePax(params.get('citizens40') ?? params.get('eligibleOlder'));
   render();
+  if (tag) {
+    if (params.size) saveUrl();
+    else history.replaceState(null, '', location.pathname + taggedHash(company));
+    if (tag.rejected) toast('Invalid company label omitted.');
+  }
 }
 function toast(message) {
   clearTimeout(timer); $('toast').textContent = message; $('toast').classList.add('visible');
@@ -145,14 +172,20 @@ $('fill-target').addEventListener('click',() => {
   $('local-pax').value = target; update(); toast(`Set to ${target} SG/PR pax. ${money(result.balance)} available credit fully used.`);
 });
 $('share').addEventListener('click',async () => {
-  saveUrl();
-  try { await navigator.clipboard.writeText(location.href); toast('Plan link copied.'); }
-  catch { window.prompt('Copy this plan link:',location.href); }
+  if (!branded || location.hash !== taggedHash(company)) saveUrl();
+  const link = branded ? shareOrigin(location.origin) + '/grantcalc' + location.hash : location.href;
+  try { await navigator.clipboard.writeText(link); toast(company ? 'Plan link copied including the company name.' : 'Plan link copied.'); }
+  catch { window.prompt(company ? 'Copy this plan link including the company name' : 'Copy this plan link:',link); }
 });
 $('print').addEventListener('click',() => window.print());
 $('notes-open').addEventListener('click',() => $('notes').showModal());
 $('notes-close').addEventListener('click',() => $('notes').close());
 $('notes').addEventListener('click',event => { if(event.target === $('notes')) { const rect=$('notes').getBoundingClientRect(); if(event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) $('notes').close(); } });
 window.addEventListener('popstate',load);
+if (branded) {
+  const caption = document.createElement('p');
+  caption.id = 'plan-company';
+  document.querySelector('header h1').after(caption);
+}
 populateCourses();
 load();

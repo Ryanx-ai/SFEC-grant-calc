@@ -3,6 +3,7 @@ export const deckFiles = [
   'deck/index.html',
   'deck/deck.css',
   'deck/catalogue.js',
+  'deck/entity.js',
   'deck/scenario.js',
   'deck/view.js',
   'deck/fonts/OFL.txt',

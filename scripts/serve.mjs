@@ -9,6 +9,8 @@ const mime = {
 };
 for (const file of deckFiles) files['/' + file] = [file, mime[extname(file)]];
 files['/deck/'] = files['/deck'] = files['/deck/index.html'];
+const { rewrites } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+for (const { source, destination } of rewrites) files[source] = files[destination];
 createServer(async (req, res) => {
   const file = files[new URL(req.url, 'http://localhost').pathname];
   if (!file) { res.writeHead(404); res.end('Not found'); return; }

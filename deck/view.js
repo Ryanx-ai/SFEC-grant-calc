@@ -1,6 +1,11 @@
 import { calculate, normalizeBalance, normalizePax } from '../calculator.js';
 import { sections, byId } from './catalogue.js';
 import { deckLink, readScenario, maxCourses } from './scenario.js';
+import { readTag, shareOrigin, taggedHash } from './entity.js';
+
+const corporate = location.pathname === '/corpdeck';
+let company = '';
+let openedWithPlan = false;
 
 const el = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
@@ -24,8 +29,8 @@ const images = {
 const copy = {
   "cover.line": "Hands-on training in AI, technology and soft skills.",
   "about.heading": "We start with work your team already does.",
-  "about.work": "For a monthly report, your team could check figures, draft a summary with AI or present the findings.",
-  "about.check": "I’ll help you choose where to start. Afterwards, we’ll check what your team uses at work.",
+  "about.work": "Our goal is to help people grow in their careers and build the skills your business needs.",
+  "about.check": "Teams practise using AI and other digital tools to solve everyday problems at work.",
   "about.accred": "Vertical Institute offers WSQ-accredited courses in Singapore. Selected programmes have IBF accreditation.",
   "about.scope": "Private classes can use examples based on finance or technology standards. We’ll check certification separately.",
   "funding.heading": "Course fees and funding",
@@ -108,11 +113,12 @@ function intro(){
 
  ${field('cover.name','Vertical Institute','h1')}
  ${field('cover.line','Practical training in AI, technology and soft skills for your team.','p','lead')}
+ <p id="prepared-for" hidden></p>
  </div>${signature}</div>`,'fullcover');
  layout('about','About VI','Vertical Institute','We start with work your team already does.',`<div class="split"><div>
 
- ${field('about.work','Take a monthly report. Your team might need to check the figures, use AI to draft a summary or present the findings to management.','p','lead')}
- ${field('about.check','I’ll help you choose where to start and check in afterwards to see what your team is using.','p','lead')}
+ ${field('about.work',copy['about.work'],'p','lead')}
+ ${field('about.check',copy['about.check'],'p','lead')}
  </div><aside><div class="cred">
  ${field('about.accred','Vertical Institute is a Singapore training provider offering WSQ-accredited courses. IBF accreditation applies to selected programmes.','p')}
  ${field('about.scope','For private training, we can map examples to finance or technology standards. We’ll check any specific certification separately.','p')}</div></aside></div>`,'about');
@@ -272,6 +278,7 @@ function boot(){
 const cash=n=>'S$'+(Math.round(n)/100).toLocaleString('en-SG',{minimumFractionDigits:n%100?2:0,maximumFractionDigits:2});
 function companyControls(key){
  return `<label class="entity">Entity <input type="text" maxlength="65" autocomplete="off" aria-label="Entity name" placeholder="Company name" id="entity-${key}" data-entity></label>
+ <span class="company-display" hidden></span>
  <label class="registration"><input type="checkbox" id="gst-${key}" data-gst> GST registered</label>`
 }
 const newPhase=(id='training')=>({id,rate:50,local:1,foreign:0,older:0,on:true});
@@ -371,9 +378,10 @@ function bindEstimate(){
  };
  el('#plan').onclick=()=>{const d=el('#dialog');d.innerHTML='<button aria-label="Close details" class="dismiss">×</button>'+el('#plan-print').innerHTML;d.showModal()};
  el('#reset').onclick=()=>{
+  openedWithPlan=false;
   phases=[newPhase()];wallet=0;at=0;
   el('#fees-table').classList.remove('single');el('#toggle-pass').textContent='Hide work pass';
-  all('[data-entity]').forEach(x=>x.value='');all('[data-gst]').forEach(x=>x.checked=false);syncEstimate()
+  all('[data-entity]').forEach(x=>x.value=company);all('[data-gst]').forEach(x=>x.checked=false);syncEstimate()
  };
  syncEstimate()
 }
@@ -391,6 +399,30 @@ function planSummary(rows){
     <p>Illustration only. Confirm eligibility and any separate charges. AP, EIS and input tax claims are excluded.</p></div>`
 }
 
+function showCompany(name) {
+  company = name;
+  const caption = el('#prepared-for');
+  caption.hidden = !company;
+  caption.replaceChildren();
+  if (company) {
+    const label = document.createElement('strong');
+    label.textContent = company;
+    caption.append('Prepared for ', label);
+  }
+  all('[data-entity]').forEach(input => {
+    input.value = company;
+    input.closest('label').hidden = Boolean(company);
+  });
+  all('.company-display').forEach(label => {
+    label.textContent = company;
+    label.hidden = !company;
+  });
+  const share = el('#share');
+  share.querySelector('span').textContent = company ? 'Copy tagged link' : 'Copy link';
+  share.title = company ? 'Copy link including the displayed company and estimate' : 'Copy link with course and funding settings only';
+  share.setAttribute('aria-label', share.title);
+}
+
 // Copy only on a deliberate click. A denied clipboard still leaves a selectable URL.
 let timer;
 function announce(text) {
@@ -401,19 +433,29 @@ function announce(text) {
 }
 async function copyLink() {
   let url;
+  let included = true;
+  const disclosure = company
+    ? 'The link includes the displayed company name. GST registration stays here.'
+    : 'Company name and GST registration stay here.';
   try {
     url = deckLink(phases, wallet);
+    if (corporate) {
+      // A catalogue-only link must not gain a suggested estimate on re-share.
+      included = openedWithPlan || url !== deckLink([newPhase()], 0);
+      url = shareOrigin(location.origin) + '/corpdeck' + taggedHash(company, included ? new URL(url).hash : '');
+    }
   } catch (error) {
     announce(error.message);
     return;
   }
   try {
     await navigator.clipboard.writeText(url);
-    announce('Link copied with your course and funding settings. Company name and GST registration stay here.');
+    announce((included ? 'Link copied with your course and funding settings. ' : 'Catalogue link copied. ') + disclosure);
   } catch {
     const d = el('#dialog');
     d.innerHTML = '<button aria-label="Close details" class="dismiss">×</button>' +
-      '<h2>Copy estimate link</h2><p>Select and copy the link below. It includes course choices, participant counts and funding settings. Company name and GST registration stay here.</p>' +
+      (included ? '<h2>Copy estimate link</h2><p>Includes course choices, participant counts and funding settings. ' : '<h2>Copy catalogue link</h2><p>') +
+      disclosure + '</p>' +
       '<input id="manual-link" aria-label="Share link" readonly>';
     const input = el('#manual-link');
     input.value = url;
@@ -426,9 +468,13 @@ async function copyLink() {
 // never replace the estimate in the address bar with a slide id.
 function openLink() {
   const hash = location.hash;
-  const scenario = readScenario(hash);
   const slide = slides.find(s => '#' + s.id === hash);
-  const canonical = scenario ? new URL(deckLink(scenario.phases, scenario.wallet)).hash : (slide ? hash : '');
+  const tag = corporate ? readTag(hash) : null;
+  if (tag) showCompany(tag.name);
+  const settings = tag ? tag.params.toString() : hash;
+  const scenario = readScenario(settings);
+  const plan = scenario ? new URL(deckLink(scenario.phases, scenario.wallet)).hash : '';
+  const canonical = slide ? hash : (tag ? taggedHash(company, plan) : plan);
   if (location.search || hash !== canonical) {
     history.replaceState(null, '', location.pathname + canonical);
   }
@@ -436,11 +482,14 @@ function openLink() {
   if (!slide) {
     el('#reset').click();
     if (scenario) {
+      openedWithPlan = true;
       ({phases, wallet} = scenario);
       syncEstimate();
-    } else if (hash) {
+    } else if (settings) {
       announce('This estimate link is incomplete or invalid. The calculator has opened with its defaults.');
     }
+    if (tag?.rejected) announce('The company label was invalid and has been omitted.' +
+      (settings && !scenario ? ' The estimate has been reset.' : ''));
   }
   go(slide ? slide.id : 0);
 }
