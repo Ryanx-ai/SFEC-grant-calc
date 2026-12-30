@@ -462,3 +462,39 @@ input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appear
  #prepared-for strong{font-size:18px}
  .company-display{width:100%;font-size:16px}
 }
+
+/* Put the estimate shortcut next to the heading when there is no intake form. */
+.support-intro{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.support-intro h1{margin-bottom:0}
+.support-intro .company-display{display:block;margin-top:8px;max-width:100%}
+.support-intro + .compare{margin-top:30px}
+@media screen and (max-width:760px) and (orientation:portrait) {
+ .support-intro{display:block}
+ .support-intro .action{margin-top:14px}
+ .support-intro + .compare{margin-top:16px}
+}
+@media print{.support-intro .action{display:none}}
+
+/* Course and process signposts, outside editable text and navigation. */
+.concept{display:block;width:30px;height:30px;color:#b9e4ff;flex:none;pointer-events:none}
+.subject:has(.concept) small{display:flex;align-items:center;gap:15px;flex:none;font-variant-numeric:tabular-nums}
+.subject:has(.concept) h2{min-width:0}
+.chevron:has(.concept){display:flex;gap:18px;align-items:center}
+.chevron .concept{width:36px;height:36px;color:#f5fcff}
+.chapterFoot{display:flex;align-items:center;gap:26px;flex-wrap:wrap;margin-top:22px}
+.chapterFoot .chapterlinks{margin-top:0}
+.chapterMarks{display:inline-flex;align-items:center;gap:14px;flex:none;border-radius:12px;padding:8px 13px;background:linear-gradient(150deg,#fff,#eef7fff2);border:1px solid #ffffffc9;box-shadow:0 4px 16px #011b421f}
+.chapterMarks span,.chapterMarks img{display:block;width:26px;height:26px;object-fit:contain}
+@media screen and (max-width:760px) and (orientation:portrait){
+ .subject:has(.concept) small{flex-direction:column-reverse;gap:3px;font-size:11px}
+ .subject:has(.concept) .concept{width:23px;height:23px}
+ .chevron:has(.concept){flex-direction:column;gap:9px;padding:0}
+ .chevron .concept{width:26px;height:26px}
+ .chapterFoot{margin-top:14px;gap:10px 16px}
+ .chapterMarks{padding:6px 10px;gap:11px;border-radius:9px}
+ .chapterMarks span,.chapterMarks img{width:22px;height:22px}
+}
+@media print{
+ .chapterFoot:not(:has(.chapterMarks)){display:none}
+ .chapterMarks{box-shadow:none;background:white}
+}

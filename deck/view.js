@@ -90,6 +90,42 @@ function field(key,text,tag='span',cls=''){
 }
 const picture=(name,alt='',cls='')=>`<img draggable="false" class="${cls}" alt="${esc(alt)}" src="${images[name] || '/deck/images/' + name + '.svg'}">`;
 const logo=()=>picture('logo','Vertical Institute','logo');
+// Static paths from the existing VI catalogue (public/catalogue.js).
+const conceptPaths = {
+ "ai": "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z M4 2v4M2 4h4",
+ "data": "M3 21h18M5 17v-5h3v5zM11 17V8h3v9z M17 17V3h3v14z",
+ "power": "M3 3h18v16H3zM3 8h18M9 8v11M12 16l3-4 3 2",
+ "marketing": "M3 10l16-6v14L3 14Z M6 15l2 6h4l-2-5M22 9v4",
+ "seo": "M15 15l6 6 M17 10a7 7 0 1 0-14 0a7 7 0 1 0 14 0M6 11l3-3 2 2 3-3",
+ "lock": "M12 2l8 4v6c0 4-4 8-8 10-4-2-8-6-8-10V6ZM8 12l3 3 5-6",
+ "chain": "M8 3h8v7H8zM2 15h7v6H2zm13 0h7v6h-7zM12 10v3H5v2m7-2h7v2",
+ "talk": "M2 4h15v11H8l-4 4v-4H2zM20 9h2v10h-2v3l-4-3h-5M6 8h7M6 11h4",
+ "check": "M3 12l6 6L21 6",
+ "stack": "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"
+};
+const subjectSigns = {ai:'ai',data:'data',marketing:'marketing',security:'lock',people:'chain',growth:'stack'};
+const processSigns = ['talk','seo','check','power','data'];
+function concept(sign) {
+ const path = conceptPaths[sign];
+ return typeof path==='string' ? `<svg class="concept" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>` : '';
+}
+// Use the same assets as the Tools slide, keyed to the courses on this page.
+const toolExamples = {
+ training:[['openai-icon','ChatGPT'],['copilot','Copilot']],
+ automation:[['n8n-icon','n8n'],['ollama','Ollama']],
+ 'data-analytics':[['mysql-icon','MySQL'],['tableau-icon','Tableau']],
+ 'power-bi':[['microsoft-power-bi','Power BI']],
+ 'data-science':[['python','Python']],
+ 'digital-marketing':[['meta-icon','Meta'],['google-ads','Google Ads']],
+ 'google-analytics':[['google-analytics','Google Analytics']],
+ 'google-youtube-marketing':[['google-ads','Google Ads'],['youtube-icon','YouTube']],
+ 'ux-design':[['figma','Figma']]
+};
+function chapterMarks(part) {
+ const marks = part.flatMap(c => Object.hasOwn(toolExamples,c.id) ? toolExamples[c.id] : []);
+ if (!marks.length) return '';
+ return `<div class="chapterMarks" role="group" aria-label="Tool examples">${marks.map(([id,name])=>`<span title="${esc(name)}">${picture(id,name)}</span>`).join('')}</div>`;
+}
 const pad=n=>String(n).padStart(2,'0');
 const jump=(key,label,cls='')=>`<button data-go="${key}" class="${cls}">${label}</button>`;
 const link=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
@@ -133,8 +169,13 @@ function intro(){
  ['Enterprise Innovation Scheme (EIS)','Employers may qualify for a 400% tax deduction on the first S$400,000 of eligible training expenses per year of assessment, net of grants and subsidies. Check course and expense eligibility for both groups.'],
  ['GST on tuition','These estimates use 9% GST on full course fees. A GST-registered employer may claim input tax if the conditions are met. Confirm with Finance.']
  ];
- layout('compare','Eligibility by employee','Employer funding','What changes for work pass holders?',`
- <div class="customer">${companyControls('funding')}${jump('calculator','Calculate fees →','action')}</div>
+ const heading = 'What changes for work pass holders?';
+ const estimate = jump('calculator','Calculate fees →','action');
+ const comparison = corporate
+   ? `<div class="support-intro"><div>${field('compare.heading',heading,'h1')}${companyControls('funding')}</div>${estimate}</div>`
+   : `<div class="customer">${companyControls('funding')}${estimate}</div>`;
+ layout('compare','Eligibility by employee','Employer funding',corporate?'':heading,`
+ ${comparison}
  <table class="compare"><thead><tr><th>Employer checks</th><th>Eligible Singapore citizens / PRs</th><th>Work pass holders</th></tr></thead><tbody>
  ${support.map((row,i)=>`<tr><th>${field('support.'+i,row[0])}</th><td colspan="${row.length===2?2:1}">${field('support.'+i+'.local',row[1])}</td>${row[2]?' <td>'+field('support.'+i+'.other',row[2])+'</td>':''}</tr>`).join('')}</tbody></table>
  <div class="refline">${field('support.footer','AP, EIS and any input tax claims are separate from the upfront payment.')}<div>${link('https://www.iras.gov.sg/schemes/disbursement-schemes/enterprise-innovation-scheme-%28eis%29','IRAS · EIS')} ${link('https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/claiming-gst-(input-tax)/conditions-for-claiming-input-tax','IRAS · GST')}</div></div>`,'eligibility');
@@ -142,14 +183,15 @@ function intro(){
 function catalogue(){
  const first=s=>'courses-'+s.art;
  layout('courses','All courses','Course catalogue','What does your team want to learn?',`<div class="index">
- ${sections.map((s,i)=>`<div class="subject"><div><small>${pad(i+1)}</small>${field('section.'+s.art,s.title,'h2')}<span class="n-course">${s.courses.length} courses</span></div><button data-go="${first(s)}" class="go" aria-label="Open ${esc(s.title)}">→</button></div>`).join('')}</div>`,'directory');
+ ${sections.map((s,i)=>`<div class="subject"><div><small>${pad(i+1)}${corporate ? concept(subjectSigns[s.art]) : ''}</small>${field('section.'+s.art,s.title,'h2')}<span class="n-course">${s.courses.length} courses</span></div><button data-go="${first(s)}" class="go" aria-label="Open ${esc(s.title)}">→</button></div>`).join('')}</div>`,'directory');
  for(const s of sections){
   const parts=s.courses.length>4?[s.courses.slice(0,3),s.courses.slice(3)]:[s.courses];
   parts.forEach((part,n)=>{
    const id=first(s)+(n?'-2':''),cap=parts.length>1?' &nbsp; / &nbsp; '+(n+1)+' of '+parts.length:'';
+   const chapterLinks = `<div class="chapterlinks">${jump('courses','← All courses')}${parts.length>1?jump(first(s)+(n?'':'-2'),n?'First three':'Next three →'):''}</div>`;
    layout(id,s.title+(parts.length>1?' · '+(n+1):''),'Course catalogue'+cap,'',`<div class="coursegrid">
     <div class="chapter">${field('section.'+s.art,s.title,'h1')}${field('section.'+s.art+'.intro',s.summary,'p')}
-    <div class="chapterlinks">${jump('courses','← All courses')}${parts.length>1?jump(first(s)+(n?'':'-2'),n?'First three':'Next three →'):''}</div></div>
+    ${corporate ? `<div class="chapterFoot">${chapterLinks}${chapterMarks(part)}</div>` : chapterLinks}</div>
     <div class="rows rows${part.length}">${part.map(c=>`<article data-course="${c.id}"><div><h2>${field('name.'+c.id,c.title)}</h2>
     <p class="outcome">${field('out.'+c.id,c.outcome)}</p>
     <p class="topics">${c.modules.map((v,i)=>field('module.'+c.id+'.'+i,v)).join('<i> · </i>')}</p></div>
@@ -181,7 +223,7 @@ function extras(){
  ['Confirm the programme','Agree on the arrangements and sign the quotation.'],
  ['Brief the trainer','For private classes, review trainer fit and agree on examples, tools and timing.'],
  ['Train and review','Try the skills at work. Review what helped and where the team needs more support.']];
- layout('process','Process at a Glance','Working together','Process at a Glance',`<div class="steps">${items.map(([a,b],i)=>`<div><div class="chevron">${pad(i+1)}</div>${message('step.'+i,a,b)}</div>`).join('')}</div>${field('process.note','To get started, share your team size, one task you want to improve and your preferred training period.','p','fine')}`,'process');
+ layout('process','Process at a Glance','Working together','Process at a Glance',`<div class="steps">${items.map(([a,b],i)=>`<div><div class="chevron">${pad(i+1)}${corporate ? concept(processSigns[i]) : ''}</div>${message('step.'+i,a,b)}</div>`).join('')}</div>${field('process.note','To get started, share your team size, one task you want to improve and your preferred training period.','p','fine')}`,'process');
  layout('close','Next conversation','','',`<div class="front"><div class="frontTitle">${field('end.question','What’s one task your team would like to get better at?','h1')}${field('end.text','Share an example with me, and I’ll recommend a starting point.','p','lead')}</div>
  <div class="signature">${field('person','Ryan Euclid Chin','strong')}${field('role','Enterprise Accounts Exec.','p')}<div>${field('email','ryanchin@verticalinstitute.com')}<br>${field('phone','+65 9144 3890')}</div></div></div>`,'fullcover closing')
 }
@@ -277,8 +319,9 @@ function boot(){
 // Inputs live in this presentation only. Each phase receives the previous phase's balance.
 const cash=n=>'S$'+(Math.round(n)/100).toLocaleString('en-SG',{minimumFractionDigits:n%100?2:0,maximumFractionDigits:2});
 function companyControls(key){
+ // A deliberate company tag is display-only. Never mount form controls on /corpdeck.
+ if (corporate) return '<span class="company-display" hidden></span>';
  return `<label class="entity">Entity <input type="text" maxlength="65" autocomplete="off" aria-label="Entity name" placeholder="Company name" id="entity-${key}" data-entity></label>
- <span class="company-display" hidden></span>
  <label class="registration"><input type="checkbox" id="gst-${key}" data-gst> GST registered</label>`
 }
 const newPhase=(id='training')=>({id,rate:50,local:1,foreign:0,older:0,on:true});
@@ -341,7 +384,9 @@ function renderEstimate(){
  put('summary-label',rows.length===1?'Total upfront':'Total for '+rows.length+' courses');
  put('total-payable',cash(rows.reduce((sum,a)=>sum+a.totalUpfront,0)));
  planSummary(rows);
- put('tax-note','Illustration only. Confirm eligibility, fees and separate charges. AP and EIS are excluded. '+(el('#gst-calc').checked?'Check input tax with Finance. GST is included upfront.':'GST stays payable. Check GST registration separately.'));
+ const taxInfo = corporate ? 'GST is included upfront. Check any input tax claim with Finance.'
+   : el('#gst-calc').checked ? 'Check input tax with Finance. GST is included upfront.' : 'GST stays payable. Check GST registration separately.';
+ put('tax-note','Illustration only. Confirm eligibility, fees and separate charges. AP and EIS are excluded. '+taxInfo);
 }
 function bindEstimate(){
  all('[data-entity]').forEach(e=>e.oninput=()=>all('[data-entity]').forEach(x=>{if(x!==e)x.value=e.value}));
@@ -409,10 +454,6 @@ function showCompany(name) {
     label.textContent = company;
     caption.append('Prepared for ', label);
   }
-  all('[data-entity]').forEach(input => {
-    input.value = company;
-    input.closest('label').hidden = Boolean(company);
-  });
   all('.company-display').forEach(label => {
     label.textContent = company;
     label.hidden = !company;
@@ -434,8 +475,8 @@ function announce(text) {
 async function copyLink() {
   let url;
   let included = true;
-  const disclosure = company
-    ? 'The link includes the displayed company name. GST registration stays here.'
+  const disclosure = corporate
+    ? (company ? 'The link includes the displayed company name.' : '')
     : 'Company name and GST registration stay here.';
   try {
     url = deckLink(phases, wallet);
