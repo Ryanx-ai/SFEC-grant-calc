@@ -15,12 +15,12 @@ const cat = id => byId.get(id);
 let current = 0;
 
 const images = {
-  "hero": "/deck/images/singapore-bay-d3c658a25ed8.webp",
+  "hero": "/deck/images/vi-workshop-b492d4f10f43.webp",
   "work": "/deck/images/instructor.webp",
   "end": "/deck/images/facade.webp",
   "ai": "/deck/images/learning.webp",
   "data": "/deck/images/team.webp",
-  "marketing": "/deck/images/design-swatches-3122edbf4e69.webp",
+  "marketing": "/deck/images/vi-hands-on-16f44eb926ac.webp",
   "security": "/deck/images/workshop-table.webp",
   "people": "/deck/images/collaboration.webp",
   "growth": "/deck/images/consultation.webp",
