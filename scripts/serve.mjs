@@ -1,6 +1,14 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { deckFiles } from './deck-files.mjs';
 const files = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/styles.css': ['styles.css', 'text/css'], '/app.js': ['app.js', 'text/javascript'], '/calculator.js': ['calculator.js', 'text/javascript'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'] };
+const mime = {
+  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.txt': 'text/plain',
+  '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf'
+};
+for (const file of deckFiles) files['/' + file] = [file, mime[extname(file)]];
+files['/deck/'] = files['/deck'] = files['/deck/index.html'];
 createServer(async (req, res) => {
   const file = files[new URL(req.url, 'http://localhost').pathname];
   if (!file) { res.writeHead(404); res.end('Not found'); return; }
