@@ -223,7 +223,7 @@ function extras(){
  ['Confirm the programme','Agree on the arrangements and sign the quotation.'],
  ['Brief the trainer','For private classes, review trainer fit and agree on examples, tools and timing.'],
  ['Train and review','Try the skills at work. Review what helped and where the team needs more support.']];
- layout('process','Process at a Glance','Working together','Process at a Glance',`<div class="steps">${items.map(([a,b],i)=>`<div><div class="chevron">${pad(i+1)}${corporate ? concept(processSigns[i]) : ''}</div>${message('step.'+i,a,b)}</div>`).join('')}</div>${field('process.note','To get started, share your team size, one task you want to improve and your preferred training period.','p','fine')}`,'process');
+ layout('process','Process at a Glance','Working together','Process at a Glance',`<div class="steps">${items.map(([a,b],i)=>`<div><div class="chevron">${pad(i+1)}</div>${message('step.'+i,a,b)}</div>`).join('')}</div>${field('process.note','To get started, share your team size, one task you want to improve and your preferred training period.','p','fine')}`,'process');
  layout('close','Next conversation','','',`<div class="front"><div class="frontTitle">${field('end.question','What’s one task your team would like to get better at?','h1')}${field('end.text','Share an example with me, and I’ll recommend a starting point.','p','lead')}</div>
  <div class="signature">${field('person','Ryan Euclid Chin','strong')}${field('role','Enterprise Accounts Exec.','p')}<div>${field('email','ryanchin@verticalinstitute.com')}<br>${field('phone','+65 9144 3890')}</div></div></div>`,'fullcover closing')
 }

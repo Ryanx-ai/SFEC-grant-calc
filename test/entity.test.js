@@ -56,10 +56,12 @@ test('only the two recognised HTTPS origins can appear in copied alias links', (
   }
 });
 
-test('exact routes reuse the two static HTML entry points without a catch-all or redirect', async () => {
+test('only Studio routes proxy to the protected app and both static routes stay exact', async () => {
   const config = JSON.parse(await readFile('vercel.json','utf8'));
   assert.equal(config.redirects,undefined);
   assert.deepEqual(config.rewrites, [
+    {source:'/proposal-studio',destination:'https://vi-proposal-studio-xi.vercel.app/proposal-studio'},
+    {source:'/proposal-studio/:path*',destination:'https://vi-proposal-studio-xi.vercel.app/proposal-studio/:path*'},
     {source:'/grantcalc',destination:'/index.html'},
     {source:'/corpdeck',destination:'/deck/index.html'}
   ]);
