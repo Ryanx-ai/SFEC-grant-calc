@@ -117,8 +117,8 @@ function load() {
   document.querySelector(`[name="subsidy"][value="${subsidy}"]`).checked = true;
   // Legacy 90% links open in the new 100% tranche; only explicit zero disables SFEC.
   $('sfec-enabled').checked = params.get('sfec') !== '0';
-  $('local-pax').value = normalizePax(params.get('local') ?? params.get(`${course}-local`) ?? 21);
-  $('foreign-pax').value = normalizePax(params.get('foreign') ?? params.get(`${course}-foreign`) ?? 4);
+  $('local-pax').value = normalizePax(params.get('local') ?? params.get(`${course}-local`) ?? 1);
+  $('foreign-pax').value = normalizePax(params.get('foreign') ?? params.get(`${course}-foreign`) ?? 1);
   $('local-older').value = normalizePax(params.get('citizens40') ?? params.get('eligibleOlder'));
   render();
   if (tag) {

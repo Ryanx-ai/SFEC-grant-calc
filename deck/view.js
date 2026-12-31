@@ -144,7 +144,7 @@ function message(key,heading,copy){
  return `<div class="message">${field(key+'.title',heading,'h3')}${field(key+'.text',copy,'p')}</div>`
 }
 function intro(){
- const signature=`<div class="signature">${field('person','Ryan Euclid Chin','strong')}${field('role','Enterprise Accounts Exec.','p')}</div>`;
+ const signature=`<div class="signature">${field('person','Ryan Euclid Chin','strong')}${field('role','Enterprise Account Exec','p')}<div class="front-contact"><a href="mailto:ryanchin@verticalinstitute.com">${field('email','ryanchin@verticalinstitute.com')}</a><a href="tel:+6591443890">${field('phone','+65 9144 3890')}</a></div></div>`;
  layout('cover','Corporate Deck','','',`<div class="front">${logo()}<div class="frontTitle">
 
  ${field('cover.name','Vertical Institute','h1')}

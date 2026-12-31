@@ -498,3 +498,10 @@ input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appear
  .chapterFoot:not(:has(.chapterMarks)){display:none}
  .chapterMarks{box-shadow:none;background:white}
 }
+
+.front .signature:has(.front-contact){display:grid;grid-template-columns:auto auto;column-gap:30px;row-gap:2px;align-items:center}
+.front .signature:has(.front-contact)>p{grid-column:1}
+.front-contact{display:flex;flex-direction:column;gap:3px;grid-column:2;grid-row:1/3;border-left:1px solid #ffffff63;padding-left:28px;color:#f3f9ff;line-height:1.35}
+.front-contact a{color:inherit;text-decoration:none}
+.front-contact a:hover{text-decoration:underline}
+@media screen and (max-width:760px){.front .signature:has(.front-contact){display:flex;align-items:flex-start}.front-contact{border:0;padding:9px 0 0;overflow-wrap:anywhere}}
