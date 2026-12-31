@@ -4,6 +4,8 @@
   "outputDirectory": "dist",
   "framework": null,
   "rewrites": [
+    { "source": "/proposal-studio", "destination": "https://vi-proposal-studio-xi.vercel.app/proposal-studio" },
+    { "source": "/proposal-studio/:path*", "destination": "https://vi-proposal-studio-xi.vercel.app/proposal-studio/:path*" },
     { "source": "/grantcalc", "destination": "/index.html" },
     { "source": "/corpdeck", "destination": "/deck/index.html" }
   ],
